@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KG Quick Reply</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --navy: #0f1923;
+      --dark: #1a2636;
+      --slate: #243447;
+      --blue: #2d8cf0;
+      --blue-glow: rgba(45,140,240,0.15);
+      --green: #0ccb6b;
+      --green-glow: rgba(12,203,107,0.12);
+      --red: #f5475b;
+      --orange: #f0973b;
+      --purple: #a366ff;
+      --teal: #0cc5b9;
+      --surface: #1e2d3d;
+      --surface-hover: #253848;
+      --text: #e4eaf1;
+      --text-dim: #7a8ea0;
+      --text-faint: #4a5e72;
+      --border: #2a3d52;
+      --white: #ffffff;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --gutter: 14px;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #0a1219 0%, var(--dark) 100%);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--blue), #1a6ed8);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: white; font-size: 13px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 2px 12px rgba(45,140,240,0.3);
+      flex-shrink: 0;
+    }
+    .header-info h1 {
+      font-size: 15px; font-weight: 700; color: var(--white);
+      letter-spacing: -0.3px;
+    }
+    .header-info span {
+      font-size: 11px; color: var(--text-faint);
+    }
+    .header-hint {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--text-faint);
+      background: var(--surface);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: var(--dark);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px 6px;
+      background: none; border: none;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-faint);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 120ms ease;
+      letter-spacing: 0.2px;
+    }
+    .tab:hover { color: var(--text-dim); }
+    .tab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      background: var(--blue-glow);
+    }
+
+    /* ── Content ── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--gutter);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Section Headers ── */
+    .section-head {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-faint);
+      margin-bottom: 8px;
+      padding-left: 2px;
+    }
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    /* ── Reply Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 8px;
+      transition: all 120ms ease;
+    }
+    .card:hover {
+      border-color: var(--blue);
+      background: var(--surface-hover);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; color: white;
+    }
+    .badge-green { background: var(--green); color: #0a1a10; }
+    .badge-red { background: var(--red); }
+    .badge-blue { background: var(--blue); }
+    .badge-purple { background: var(--purple); }
+    .badge-orange { background: var(--orange); color: #1a1005; }
+    .badge-teal { background: var(--teal); color: #0a1a18; }
+    .card-top-actions {
+      margin-left: auto;
+      display: flex; gap: 4px;
+    }
+
+    .card-body {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-dim);
+      background: rgba(0,0,0,0.2);
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      white-space: pre-wrap;
+      max-height: 72px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .card-actions {
+      display: flex; gap: 6px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 7px 14px; border: none; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 100ms ease; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-copy {
+      background: var(--green);
+      color: #0a1a10;
+    }
+    .btn-copy:hover { background: #0bba60; }
+    .btn-copy.copied {
+      background: var(--white);
+      color: var(--navy);
+    }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid rgba(245,71,91,0.25);
+    }
+    .btn-danger:hover { background: rgba(245,71,91,0.08); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+    }
+    .btn-primary:hover { background: #2580dd; }
+
+    .btn-add {
+      background: linear-gradient(135deg, var(--green), #09b35d);
+      color: #0a1a10;
+      width: 100%; padding: 11px; font-size: 12px;
+      border-radius: var(--radius);
+    }
+    .btn-add:hover { filter: brightness(1.1); }
+
+    .btn-sm { padding: 5px 9px; font-size: 10px; }
+    .btn-icon { padding: 5px 7px; font-size: 12px; }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: var(--text-dim); margin-bottom: 4px;
+    }
+    .form-input, .form-textarea, .form-select {
+      width: 100%; padding: 9px 11px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 12px;
+      color: var(--text);
+      transition: border-color 120ms ease;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-glow);
+    }
+    .form-textarea {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      resize: vertical; min-height: 80px;
+    }
+    .form-select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a8ea0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+    .form-select option { background: var(--dark); }
+
+    /* ── Postings ── */
+    .posting {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+      overflow: hidden;
+      transition: border-color 120ms ease;
+    }
+    .posting:hover { border-color: var(--blue); }
+    .posting-header {
+      display: flex; align-items: center;
+      padding: 10px 12px; cursor: pointer; gap: 8px;
+    }
+    .posting-header:hover { background: rgba(255,255,255,0.02); }
+    .posting-ref {
+      background: var(--blue);
+      color: white;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .posting-summary {
+      flex: 1; font-size: 11px; color: var(--text-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .posting-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .posting-detail {
+      display: none;
+      padding: 0 12px 12px;
+    }
+    .posting-detail.show { display: block; }
+    .posting-detail pre {
+      background: rgba(0,0,0,0.25);
+      padding: 10px; border-radius: var(--radius-sm);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; white-space: pre-wrap; line-height: 1.5;
+      color: var(--text-dim);
+      max-height: 180px; overflow-y: auto;
+      margin-bottom: 8px;
+    }
+
+    .add-area {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 500;
+      align-items: center; justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%; max-width: 420px;
+      max-height: 80vh; overflow-y: auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    }
+    .modal-head {
+      padding: 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-head h3 { font-size: 14px; color: var(--white); }
+    .modal-x {
+      background: none; border: none; cursor: pointer;
+      font-size: 18px; color: var(--text-faint); padding: 4px;
+    }
+    .modal-x:hover { color: var(--text); }
+    .modal-content { padding: 16px; }
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex; gap: 8px; justify-content: flex-end;
+    }
+
+    /* ── Toast ── */
+    .toast-wrap {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      z-index: 900; display: flex; flex-direction: column; gap: 6px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 10px 14px; border-radius: var(--radius);
+      font-size: 12px; font-weight: 500; color: white;
+      display: flex; align-items: center; gap: 8px;
+      animation: tIn 200ms ease, tOut 200ms ease 2.3s forwards;
+      pointer-events: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .toast-ok { background: linear-gradient(135deg, #0a9e55, var(--green)); color: #0a1a10; }
+    .toast-err { background: linear-gradient(135deg, #c93545, var(--red)); }
+    .toast-info { background: linear-gradient(135deg, #1a6ed8, var(--blue)); }
+    @keyframes tIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes tOut { from { opacity:1; } to { opacity:0; transform:translateY(-6px); } }
+
+    /* ── Empty State ── */
+    .empty {
+      text-align: center; padding: 28px 16px; color: var(--text-faint);
+    }
+    .empty-icon { font-size: 28px; margin-bottom: 6px; opacity: 0.6; }
+    .empty p { font-size: 12px; }
+
+    /* ── Fade-in animation ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card, .posting, .add-area {
+      animation: fadeUp 250ms ease both;
+    }
+
+    /* ── Responsive: wider screens show side-by-side ── */
+    @media (min-width: 700px) {
+      body { flex-direction: column; }
+      .content { padding: 20px; }
+      .card { max-width: 600px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">KG</div>
+    <div class="header-info">
+      <h1>KG Quick Reply</h1>
+      <span>Kingsgate Logistics</span>
+    </div>
+    <div class="header-hint">Click any template to copy</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="replies" onclick="switchTab('replies')">&#9889; Quick Replies</button>
+    <button class="tab" data-tab="postings" onclick="switchTab('postings')">&#128230; Postings</button>
+    <button class="tab" data-tab="custom" onclick="switchTab('custom')">&#128221; Custom</button>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ QUICK REPLIES ═══ -->
+    <div id="p-replies" class="panel active">
+      <div class="section-head">Built-in Templates</div>
+
+      <div class="card" id="card-covered">
+        <div class="card-top">
+          <span class="badge badge-green">&#10003; Covered</span>
+        </div>
+        <div class="card-body">I am really sorry, this load is now covered. Thank you for reaching out about it.</div>
+        <div class="card-actions">
+          <button class="btn btn-copy btn-sm" onclick="copyTemplate('covered', this)">&#128203; Copy to Clipboard</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <span class="badge badge-red">&#128683; DNU</span>
+        </div>
+        <div class="card-body">I am really sorry we cannot use your company. If you need more details please reach out to carriers@kingsgatelogistics.com</div>
+        <div class="card-actions">
+          <button class="btn btn-copy btn-sm" onclick="copyTemplate('dnu', this)">&#128203; Copy to Clipboard</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <span class="badge badge-blue">&#128739;&#65039; Highway</span>
+        </div>
+        <div class="card-body">We need to quickly connect via Highway.com, I sent a link to your email. Please let me know if you don't see it soon.</div>
+        <div class="card-actions">
+          <button class="btn btn-copy btn-sm" onclick="copyTemplate('highway', this)">&#128203; Copy to Clipboard</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-head" style="margin-bottom:4px; color:var(--text-dim);">&#128161; How to use</div>
+      <div style="font-size:11px; color:var(--text-faint); line-height:1.7; padding:0 2px 0 2px;">
+        1. Click <strong style="color:var(--green);">Copy to Clipboard</strong> on any template<br/>
+        2. Switch to your Outlook tab and hit <strong style="color:var(--text-dim);">Reply All</strong><br/>
+        3. Press <strong style="color:var(--text-dim);">Ctrl+V</strong> to paste &mdash; done!
+      </div>
+    </div>
+
+    <!-- ═══ POSTINGS ═══ -->
+    <div id="p-postings" class="panel">
+      <div class="section-row">
+        <div class="section-head" style="margin:0;">Load Postings</div>
+        <button class="btn btn-danger btn-sm" onclick="clearAllPostings()">Clear All</button>
+      </div>
+
+      <div class="add-area">
+        <div class="form-group">
+          <label>Paste Load Posting Text</label>
+          <textarea id="inp-posting" class="form-textarea" rows="4" placeholder="Paste raw posting here..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Pay Rate (optional)</label>
+          <input type="text" id="inp-pay" class="form-input" placeholder="e.g. $2,500 or $2,200-$2,500"/>
+        </div>
+        <button class="btn btn-add" onclick="addPosting()">&#10133; Add &amp; Clean Posting</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div id="postings-list"></div>
+      <div id="postings-empty" class="empty" style="display:none;">
+        <div class="empty-icon">&#128230;</div>
+        <p>No postings saved yet.<br/>Paste one above to get started.</p>
+      </div>
+    </div>
+
+    <!-- ═══ CUSTOM TEMPLATES ═══ -->
+    <div id="p-custom" class="panel">
+      <div class="section-row">
+        <div class="section-head" style="margin:0;">Custom Templates</div>
+        <button class="btn btn-ghost btn-sm" onclick="openAddModal()">+ New Template</button>
+      </div>
+
+      <div id="custom-list"></div>
+      <div id="custom-empty" class="empty" style="display:none;">
+        <div class="empty-icon">&#128221;</div>
+        <p>No custom templates yet.<br/>Click "+ New Template" to create one.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-head">Data Management</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="exportAll()">&#128228; Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">&#128229; Import JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="resetAll()">&#9888;&#65039; Reset All</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)"/>
+    </div>
+
+  </div>
+
+  <!-- ═══ Modal: Add/Edit Template ═══ -->
+  <div id="tpl-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-title">New Custom Template</h3>
+        <button class="modal-x" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="form-group">
+          <label>Template Name</label>
+          <input type="text" id="m-name" class="form-input" placeholder="e.g. Rate Confirmation"/>
+        </div>
+        <div class="form-group">
+          <label>Color</label>
+          <select id="m-color" class="form-select">
+            <option value="purple">Purple</option>
+            <option value="orange">Orange</option>
+            <option value="teal">Teal</option>
+            <option value="blue">Blue</option>
+            <option value="green">Green</option>
+            <option value="red">Red</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Reply Text</label>
+          <textarea id="m-body" class="form-textarea" rows="5" placeholder="Type your reply template..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="modal-save" onclick="saveTemplate()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Modal: Edit Posting ═══ -->
+  <div id="post-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="post-modal-title">Edit Posting</h3>
+        <button class="modal-x" onclick="closePostModal()">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="form-group">
+          <label>Posting Content</label>
+          <textarea id="pm-body" class="form-textarea" rows="8"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closePostModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="savePostEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script>
+    /* ═══════════════════════════════
+       STORAGE
+       ═══════════════════════════════ */
+    const K = { tpl:'kg_tpl', post:'kg_post' };
+    const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+    const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+
+    const BUILTIN = {
+      covered: 'I am really sorry, this load is now covered. Thank you for reaching out about it.',
+      dnu: 'I am really sorry we cannot use your company. If you need more details please reach out to carriers@kingsgatelogistics.com',
+      highway: "We need to quickly connect via Highway.com, I sent a link to your email. Please let me know if you don't see it soon."
+    };
+
+    function getTemplates() { return load(K.tpl) || []; }
+    function getPostings() { return load(K.post) || {}; }
+
+    /* ═══════════════════════════════
+       TABS
+       ═══════════════════════════════ */
+    function switchTab(id) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab===id));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id===`p-${id}`));
+    }
+
+    /* ═══════════════════════════════
+       COPY
+       ═══════════════════════════════ */
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        if(btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = '&#10003; Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 1200);
+        }
+        toast('Copied to clipboard!', 'ok');
+      }).catch(() => {
+        // fallback
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('Copied to clipboard!', 'ok');
+      });
+    }
+
+    function copyTemplate(key, btn) {
+      const text = BUILTIN[key];
+      if(text) copyText(text, btn);
+    }
+
+    /* ═══════════════════════════════
+       CUSTOM TEMPLATES
+       ═══════════════════════════════ */
+    let editId = null;
+
+    function renderTemplates() {
+      const list = document.getElementById('custom-list');
+      const empty = document.getElementById('custom-empty');
+      const tpls = getTemplates();
+      list.innerHTML = '';
+      if(!tpls.length) { empty.style.display='block'; return; }
+      empty.style.display='none';
+      tpls.forEach((t,i) => {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.style.animationDelay = (i*40)+'ms';
+        d.innerHTML = `
+          <div class="card-top">
+            <span class="badge badge-${t.color}">${esc(t.name)}</span>
+            <div class="card-top-actions">
+              <button class="btn btn-ghost btn-icon btn-sm" onclick="editTpl('${t.id}')" title="Edit">&#9998;</button>
+              <button class="btn btn-danger btn-icon btn-sm" onclick="delTpl('${t.id}')" title="Delete">&#128465;</button>
+            </div>
+          </div>
+          <div class="card-body">${esc(t.body)}</div>
+          <div class="card-actions">
+            <button class="btn btn-copy btn-sm" onclick="copyText(\`${esc(t.body).replace(/`/g,'\\`')}\`, this)">&#128203; Copy to Clipboard</button>
+          </div>`;
+        list.appendChild(d);
+      });
+    }
+
+    function openAddModal() {
+      editId = null;
+      document.getElementById('modal-title').textContent = 'New Custom Template';
+      document.getElementById('m-name').value = '';
+      document.getElementById('m-body').value = '';
+      document.getElementById('m-color').value = 'purple';
+      document.getElementById('modal-save').textContent = 'Save';
+      document.getElementById('tpl-modal').classList.add('show');
+    }
+
+    function editTpl(id) {
+      const tpls = getTemplates();
+      const t = tpls.find(x => x.id===id);
+      if(!t) return;
+      editId = id;
+      document.getElementById('modal-title').textContent = 'Edit Template';
+      document.getElementById('m-name').value = t.name;
+      document.getElementById('m-body').value = t.body;
+      document.getElementById('m-color').value = t.color;
+      document.getElementById('modal-save').textContent = 'Update';
+      document.getElementById('tpl-modal').classList.add('show');
+    }
+
+    function saveTemplate() {
+      const name = document.getElementById('m-name').value.trim();
+      const body = document.getElementById('m-body').value.trim();
+      const color = document.getElementById('m-color').value;
+      if(!name||!body) { toast('Name and text required','err'); return; }
+      const tpls = getTemplates();
+      if(editId) {
+        const i = tpls.findIndex(t=>t.id===editId);
+        if(i>=0) tpls[i] = {...tpls[i], name, body, color};
+      } else {
+        tpls.push({ id:'c'+Date.now(), name, body, color });
+      }
+      save(K.tpl, tpls);
+      renderTemplates();
+      closeModal();
+      toast(editId?'Template updated':'Template added','ok');
+    }
+
+    function delTpl(id) {
+      if(!confirm('Delete this template?')) return;
+      save(K.tpl, getTemplates().filter(t=>t.id!==id));
+      renderTemplates();
+      toast('Deleted','ok');
+    }
+
+    function closeModal() { document.getElementById('tpl-modal').classList.remove('show'); editId=null; }
+
+    /* ═══════════════════════════════
+       POSTINGS
+       ═══════════════════════════════ */
+    let editPostKey = null;
+
+    function cleanPosting(raw, pay) {
+      let p = raw;
+      for(let i=1;i<20;i++) {
+        p = p.replace(new RegExp(i+' PU','g'),'PU');
+        p = p.replace(new RegExp(i+' DP','g'),'DEL');
+      }
+      let lines = p.split('\n');
+      const dedup = [lines[0]];
+      for(let i=1;i<lines.length;i++) { if(lines[i]!==lines[i-1]) dedup.push(lines[i]); }
+      lines = dedup;
+      let pu=0, del=0;
+      lines.forEach(l => { if(l.includes('PU')) pu++; if(l.includes('DEL')) del++; });
+      lines[0] = pu+' Pick '+del+' Stop';
+      if(pay&&pay.trim()) lines[lines.length-1] = 'Pays '+pay.trim();
+      return lines.join('\n');
+    }
+
+    function addPosting() {
+      const raw = document.getElementById('inp-posting').value.trim();
+      const pay = document.getElementById('inp-pay').value.trim();
+      if(!raw) { toast('Paste a posting first','err'); return; }
+      const posts = getPostings();
+      const keys = Object.keys(posts).map(Number).filter(n=>!isNaN(n));
+      const key = (keys.length ? Math.max(...keys)+1 : 1).toString();
+      const cleaned = cleanPosting(raw, pay);
+      posts[key] = cleaned;
+      save(K.post, posts);
+      document.getElementById('inp-posting').value='';
+      document.getElementById('inp-pay').value='';
+      renderPostings();
+      copyText(cleaned, null);
+      toast(`Posting [${key}] added & copied`,'ok');
+    }
+
+    function renderPostings() {
+      const list = document.getElementById('postings-list');
+      const empty = document.getElementById('postings-empty');
+      const posts = getPostings();
+      const keys = Object.keys(posts).sort((a,b)=>Number(a)-Number(b));
+      list.innerHTML='';
+      if(!keys.length) { empty.style.display='block'; return; }
+      empty.style.display='none';
+      keys.forEach((k,i) => {
+        const v = posts[k];
+        const sum = postingSummary(v);
+        const d = document.createElement('div');
+        d.className='posting';
+        d.style.animationDelay=(i*30)+'ms';
+        d.innerHTML=`
+          <div class="posting-header" onclick="togglePost(this)">
+            <span class="posting-ref">#${k}</span>
+            <span class="posting-summary">${esc(sum)}</span>
+            <div class="posting-btns">
+              <button class="btn btn-copy btn-sm btn-icon" onclick="event.stopPropagation();copyPostClip('${k}',this)" title="Copy">&#128203;</button>
+              <button class="btn btn-ghost btn-sm btn-icon" onclick="event.stopPropagation();editPost('${k}')" title="Edit">&#9998;</button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="event.stopPropagation();delPost('${k}')" title="Delete">&#128465;</button>
+            </div>
+          </div>
+          <div class="posting-detail">
+            <pre>${esc(v)}</pre>
+          </div>`;
+        list.appendChild(d);
+      });
+    }
+
+    function postingSummary(v) {
+      let pu='',dl='',pay='';
+      v.split('\n').forEach(l => {
+        if(l.includes('PU')&&!pu) { const p=l.split('PU'); pu=p.length>1?'PU'+p[1].split(',')[0].trim():''; }
+        if(l.includes('DEL')&&!dl) { const p=l.split('DEL'); dl=p.length>1?'DEL'+p[1].split(',')[0].trim():''; }
+        if(l.includes('Pays')) pay=l.trim();
+      });
+      return `${pu} → ${dl} | ${pay}`.trim();
+    }
+
+    function togglePost(h) { h.nextElementSibling.classList.toggle('show'); }
+
+    function copyPostClip(k,btn) {
+      const posts=getPostings();
+      if(posts[k]) copyText(posts[k],btn);
+    }
+
+    function editPost(k) {
+      const posts=getPostings();
+      if(!posts[k]) return;
+      editPostKey=k;
+      document.getElementById('post-modal-title').textContent=`Edit Posting [${k}]`;
+      document.getElementById('pm-body').value=posts[k];
+      document.getElementById('post-modal').classList.add('show');
+    }
+
+    function savePostEdit() {
+      if(!editPostKey) return;
+      const v=document.getElementById('pm-body').value.trim();
+      if(!v) { toast('Content cannot be empty','err'); return; }
+      const posts=getPostings();
+      posts[editPostKey]=v;
+      save(K.post,posts);
+      renderPostings();
+      closePostModal();
+      toast(`Posting [${editPostKey}] updated`,'ok');
+    }
+
+    function delPost(k) {
+      if(!confirm(`Delete posting [${k}]?`)) return;
+      const posts=getPostings();
+      delete posts[k];
+      save(K.post,posts);
+      renderPostings();
+      toast(`Posting [${k}] deleted`,'ok');
+    }
+
+    function closePostModal() { document.getElementById('post-modal').classList.remove('show'); editPostKey=null; }
+
+    function clearAllPostings() {
+      const posts=getPostings();
+      if(!Object.keys(posts).length) { toast('Nothing to clear','info'); return; }
+      if(!confirm(`Delete all ${Object.keys(posts).length} postings?`)) return;
+      save(K.post,{});
+      renderPostings();
+      toast('All postings cleared','ok');
+    }
+
+    /* ═══════════════════════════════
+       IMPORT / EXPORT
+       ═══════════════════════════════ */
+    function exportAll() {
+      const data = { templates:getTemplates(), postings:getPostings(), exported:new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const a = document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`kg-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click(); URL.revokeObjectURL(a.href);
+      toast('Data exported','ok');
+    }
+
+    function handleImport(e) {
+      const f=e.target.files[0]; if(!f) return;
+      const r=new FileReader();
+      r.onload=function(ev) {
+        try {
+          const d=JSON.parse(ev.target.result);
+          if(d.templates) save(K.tpl,d.templates);
+          if(d.postings) save(K.post,d.postings);
+          renderTemplates(); renderPostings();
+          toast('Data imported','ok');
+        } catch(err) { toast('Invalid file','err'); }
+      };
+      r.readAsText(f);
+      e.target.value='';
+    }
+
+    function resetAll() {
+      if(!confirm('Delete ALL templates and postings?')) return;
+      localStorage.removeItem(K.tpl);
+      localStorage.removeItem(K.post);
+      renderTemplates(); renderPostings();
+      toast('All data reset','ok');
+    }
+
+    /* ═══════════════════════════════
+       UTILS
+       ═══════════════════════════════ */
+    function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+    function toast(msg, type) {
+      const c=document.getElementById('toasts');
+      const icons={ok:'&#10003;',err:'&#10007;',info:'&#8505;'};
+      const cls={ok:'toast-ok',err:'toast-err',info:'toast-info'};
+      const t=document.createElement('div');
+      t.className=`toast ${cls[type]||'toast-info'}`;
+      t.innerHTML=`<span>${icons[type]||'&#8505;'}</span> ${esc(msg)}`;
+      c.appendChild(t);
+      setTimeout(()=>t.remove(),2800);
+    }
+
+    /* ═══ INIT ═══ */
+    renderTemplates();
+    renderPostings();
+  </script>
+</body>
+</html>
