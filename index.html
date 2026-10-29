@@ -95,10 +95,14 @@
       background: var(--dark);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .tabs::-webkit-scrollbar { display: none; }
     .tab {
-      flex: 1;
-      padding: 10px 6px;
+      flex: 1 0 auto;
+      white-space: nowrap;
+      padding: 10px 8px;
       background: none; border: none;
       font-family: inherit;
       font-size: 11.5px;
@@ -401,6 +405,43 @@
     .empty-icon { font-size: 28px; margin-bottom: 6px; opacity: 0.6; }
     .empty p { font-size: 12px; }
 
+    /* ── Snippets (Clipboard Pro) ── */
+    .search {
+      margin-bottom: 8px;
+      padding-left: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' fill='none' stroke='%237a8ea0' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 11px center;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      padding: 4px 11px; border-radius: 20px;
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      background: rgba(255,255,255,0.04);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      cursor: pointer; transition: all 100ms ease;
+    }
+    .chip:hover { color: var(--text); border-color: var(--text-faint); }
+    .chip.active { background: var(--blue-glow); color: var(--blue); border-color: var(--blue); }
+    .snip-name {
+      font-size: 12.5px; font-weight: 600; color: var(--white);
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tag {
+      font-size: 10px; color: var(--text-faint);
+      white-space: nowrap; margin-left: auto;
+    }
+    .tip {
+      font-size: 10.5px; color: var(--text-faint); margin-top: 5px; line-height: 1.5;
+    }
+    .tip code, .help code {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 4px;
+      color: var(--teal);
+    }
+    .help { font-size: 11px; color: var(--text-faint); line-height: 1.7; padding: 0 2px; }
+
     /* ── Fade-in animation ── */
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
@@ -431,6 +472,7 @@
 
   <div class="tabs">
     <button class="tab active" data-tab="replies" onclick="switchTab('replies')">&#9889; Quick Replies</button>
+    <button class="tab" data-tab="snippets" onclick="switchTab('snippets')">&#128203; Snippets</button>
     <button class="tab" data-tab="postings" onclick="switchTab('postings')">&#128230; Postings</button>
     <button class="tab" data-tab="custom" onclick="switchTab('custom')">&#128221; Custom</button>
   </div>
@@ -477,6 +519,25 @@
         1. Click <strong style="color:var(--green);">Copy to Clipboard</strong> on any template<br/>
         2. Switch to your Outlook tab and hit <strong style="color:var(--text-dim);">Reply All</strong><br/>
         3. Press <strong style="color:var(--text-dim);">Ctrl+V</strong> to paste &mdash; done!
+      </div>
+    </div>
+
+    <!-- ═══ SNIPPETS (from Clipboard Pro) ═══ -->
+    <div id="p-snippets" class="panel">
+      <input type="text" id="snip-search" class="form-input search" placeholder="Search snippets..." oninput="renderSnippets()"/>
+      <div id="snip-cats" class="chips"></div>
+      <div id="snip-list"></div>
+      <div id="snip-empty" class="empty" style="display:none;">
+        <div class="empty-icon">&#128269;</div>
+        <p>No snippets match that search.</p>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-head" style="margin-bottom:4px; color:var(--text-dim);">&#128161; Fill-in snippets</div>
+      <div class="help">
+        <strong style="color:var(--text-dim);">&#128203; uses clipboard</strong> &mdash; copy the PU# first, then hit Copy. It drops in whatever's on your clipboard.<br/>
+        <strong style="color:var(--text-dim);">&#9998; fill-in</strong> &mdash; asks you for the blanks, then copies the finished text.<br/>
+        Your own templates in <strong style="color:var(--text-dim);">Custom</strong> work the same way: type <code>{clipboard}</code> or <code>{Any Field}</code>.
       </div>
     </div>
 
@@ -560,6 +621,7 @@
         <div class="form-group">
           <label>Reply Text</label>
           <textarea id="m-body" class="form-textarea" rows="5" placeholder="Type your reply template..."></textarea>
+          <div class="tip">Tip: <code>{PU Number}</code> asks you for it when you copy. <code>{clipboard}</code> drops in whatever you last copied.</div>
         </div>
       </div>
       <div class="modal-foot">
@@ -585,6 +647,21 @@
       <div class="modal-foot">
         <button class="btn btn-ghost" onclick="closePostModal()">Cancel</button>
         <button class="btn btn-primary" onclick="savePostEdit()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Modal: Fill in snippet fields ═══ -->
+  <div id="fill-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="fill-title">Fill in</h3>
+        <button class="modal-x" onclick="closeFill()">&times;</button>
+      </div>
+      <div class="modal-content" id="fill-fields"></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeFill()">Cancel</button>
+        <button class="btn btn-copy" onclick="submitFill()">&#128203; Copy</button>
       </div>
     </div>
   </div>
@@ -670,7 +747,8 @@
           </div>
           <div class="card-body">${esc(t.body)}</div>
           <div class="card-actions">
-            <button class="btn btn-copy btn-sm" onclick="copyText(\`${esc(t.body).replace(/`/g,'\\`')}\`, this)">&#128203; Copy to Clipboard</button>
+            <button class="btn btn-copy btn-sm" onclick="copyCustom('${t.id}', this)">&#128203; Copy to Clipboard</button>
+            ${snippetTag(t.body) ? `<span class="tag" style="align-self:center;">${snippetTag(t.body)}</span>` : ''}
           </div>`;
         list.appendChild(d);
       });
@@ -855,6 +933,128 @@
     }
 
     /* ═══════════════════════════════
+       SNIPPETS (from Clipboard Pro)
+       ═══════════════════════════════ */
+    const pickup = c => `Hello!\n\n${c} will be in today for this order, BOL attached to use when they come in.`;
+    const SNIPPETS = [
+      { id:'ltl_seal', name:'LTL - Seal & Padlock', category:'LTL',
+        text:'DRIVER PU# {clipboard} || ALL LOADS MUST BE SEALED OR PADLOCKED' },
+      { id:'correction', name:'LTL Billing Correction', category:'LTL',
+        text:'Afternoon,\n\nPlease update this order to billing third party to Kingsgate:\n\nKingsgate Logistics\n9100 West Chester Towne Centre Dr, Ste 300\nWest Chester, OH 45069' },
+      { id:'ffe_info', name:'FFE - Pertinent Info', category:'FFE',
+        text:'Temp: {Temp Required} F \nPick-up: \nPU# {Pick-up Number} \nScheduling Contact: {Pick-up email or site} \n\nDelivery: \nPO# {Delivery Number} \nScheduling Contact: {Delivery email or site}' },
+      { id:'carrier_estes',  name:'Carrier - Estes',  category:'Carriers', text: pickup('Estes') },
+      { id:'carrier_saia',   name:'Carrier - Saia',   category:'Carriers', text: pickup('Saia') },
+      { id:'carrier_dayton', name:'Carrier - Dayton', category:'Carriers', text: pickup('Dayton') },
+      { id:'carrier_sefl',   name:'Carrier - SEFL',   category:'Carriers', text: pickup('SEFL') },
+      { id:'carrier_odfl',   name:'Carrier - ODFL',   category:'Carriers', text: pickup('ODFL') },
+      { id:'carrier_xpo',    name:'Carrier - XPO',    category:'Carriers', text: pickup('XPO') },
+      { id:'carrier_ward',   name:'Carrier - Ward',   category:'Carriers', text: pickup('Ward') }
+    ];
+    const CAT_COLOR = { LTL:'blue', FFE:'purple', Carriers:'green' };
+    let snipCat = 'All';
+
+    const CLIP_RE = /\{clipboard\}/gi;
+    // Every {Field Name} in the text except {clipboard}, in order, no repeats
+    function fieldsIn(text) {
+      const out = [];
+      (text.match(/\{[^{}\n]+\}/g) || []).forEach(m => {
+        const name = m.slice(1, -1);
+        if(name.trim() && name.toLowerCase() !== 'clipboard' && !out.includes(name)) out.push(name);
+      });
+      return out;
+    }
+    function snippetTag(text) {
+      if(CLIP_RE.test(text)) { CLIP_RE.lastIndex = 0; return '&#128203; uses clipboard'; }
+      return fieldsIn(text).length ? '&#9998; fill-in' : '';
+    }
+
+    function renderSnippets() {
+      const cats = ['All', ...new Set(SNIPPETS.map(s => s.category))];
+      document.getElementById('snip-cats').innerHTML = cats.map(c =>
+        `<button class="chip${c===snipCat?' active':''}" onclick="snipCat='${c}';renderSnippets()">${esc(c)}</button>`).join('');
+
+      const q = document.getElementById('snip-search').value.trim().toLowerCase();
+      const items = SNIPPETS.filter(s =>
+        (snipCat === 'All' || s.category === snipCat) &&
+        (!q || `${s.name} ${s.category} ${s.text}`.toLowerCase().includes(q)));
+
+      const list = document.getElementById('snip-list');
+      list.innerHTML = '';
+      document.getElementById('snip-empty').style.display = items.length ? 'none' : 'block';
+      items.forEach((s, i) => {
+        const tag = snippetTag(s.text);
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.style.animationDelay = (i*30)+'ms';
+        d.innerHTML = `
+          <div class="card-top">
+            <span class="badge badge-${CAT_COLOR[s.category] || 'orange'}">${esc(s.category)}</span>
+            <span class="snip-name">${esc(s.name)}</span>
+            ${tag ? `<span class="tag">${tag}</span>` : ''}
+          </div>
+          <div class="card-body">${esc(s.text)}</div>
+          <div class="card-actions">
+            <button class="btn btn-copy btn-sm" onclick="copySnippetById('${s.id}', this)">&#128203; Copy to Clipboard</button>
+          </div>`;
+        list.appendChild(d);
+      });
+    }
+
+    function copySnippetById(id, btn) {
+      const s = SNIPPETS.find(x => x.id === id);
+      if(s) copyWithFields(s.text, s.name, btn);
+    }
+    function copyCustom(id, btn) {
+      const t = getTemplates().find(x => x.id === id);
+      if(t) copyWithFields(t.body, t.name, btn);
+    }
+
+    // Fill {clipboard} from the clipboard, ask for any {Field}s, then copy
+    let fillState = null;
+    async function copyWithFields(text, name, btn) {
+      let out = text;
+      const asks = [];
+      if(CLIP_RE.test(out)) {
+        CLIP_RE.lastIndex = 0;
+        let clip = '';
+        try { clip = (await navigator.clipboard.readText()).trim(); } catch(e) {}
+        if(clip) out = out.replace(CLIP_RE, clip);
+        else asks.push({ key:'clipboard', label:'Clipboard value (e.g. PU#)', clip:true });
+      }
+      fieldsIn(out).forEach(f => asks.push({ key:f, label:f.trim() }));
+      if(!asks.length) { copyText(out, btn); return; }
+
+      fillState = { text: out, asks, btn };
+      document.getElementById('fill-title').textContent = name;
+      const box = document.getElementById('fill-fields');
+      box.innerHTML = asks.map((a, i) => `
+        <div class="form-group">
+          <label>${esc(a.label)}</label>
+          <input type="text" class="form-input" id="fill-${i}" onkeydown="if(event.key==='Enter'){event.preventDefault();${i===asks.length-1?'submitFill()':`document.getElementById('fill-${i+1}').focus()`}}"/>
+        </div>`).join('') +
+        (asks.some(a => a.clip) ? '<div class="tip">Couldn\'t read your clipboard (or it was empty), so paste or type the value here.</div>' : '');
+      document.getElementById('fill-modal').classList.add('show');
+      setTimeout(() => document.getElementById('fill-0').focus(), 30);
+    }
+
+    function submitFill() {
+      if(!fillState) return;
+      let out = fillState.text;
+      fillState.asks.forEach((a, i) => {
+        const v = document.getElementById(`fill-${i}`).value.trim();
+        out = a.clip ? out.replace(CLIP_RE, v) : out.split(`{${a.key}}`).join(v);
+      });
+      const btn = fillState.btn;
+      closeFill();
+      copyText(out, btn);
+    }
+    function closeFill() {
+      document.getElementById('fill-modal').classList.remove('show');
+      fillState = null;
+    }
+
+    /* ═══════════════════════════════
        IMPORT / EXPORT
        ═══════════════════════════════ */
     function exportAll() {
@@ -910,6 +1110,7 @@
     /* ═══ INIT ═══ */
     renderTemplates();
     renderPostings();
+    renderSnippets();
   </script>
 </body>
 </html>
